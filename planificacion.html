@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planificación de CPU | Simulador</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/scheduler.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-brand"><h1>Planificación de CPU</h1></div>
+    <nav aria-label="Módulos del simulador">
+      <a class="app-view-link" href="index.html">← Simulador de memoria</a>
+    </nav>
+  </header>
+
+  <main class="scheduler-view">
+    <div class="scheduler-grid">
+      <section class="scheduler-panel" aria-labelledby="scheduler-input-heading">
+        <div class="panel-card-header"><h2 id="scheduler-input-heading">Carga de trabajo</h2></div>
+        <p class="scheduler-note" id="scheduler-input-hint">Usa unidades de tiempo enteras. La llegada puede ser cero y la ráfaga debe ser positiva.</p>
+        <form id="scheduler-form" aria-describedby="scheduler-input-hint">
+          <div class="scheduler-table-wrap">
+            <table class="accessible-table">
+              <thead><tr>
+                <th scope="col">ID</th>
+                <th scope="col">Proceso</th>
+                <th scope="col">Llegada</th>
+                <th scope="col">Ráfaga</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr></thead>
+              <tbody id="scheduler-processes"></tbody>
+            </table>
+          </div>
+          <div class="scheduler-actions">
+            <button id="scheduler-add" type="button">+ Agregar proceso</button>
+            <button id="scheduler-example" type="button">Restaurar ejemplo</button>
+          </div>
+          <div class="scheduler-controls">
+            <div class="form-field">
+              <label for="scheduler-algorithm">Algoritmo</label>
+              <select id="scheduler-algorithm" aria-describedby="scheduler-algorithm-hint">
+                <option value="FCFS">FCFS – Orden de llegada</option>
+                <option value="SJF">SJF – Ráfaga más corta</option>
+                <option value="SRTF">SRTF – Tiempo restante más corto</option>
+                <option value="RR">RR – Turnos por quantum</option>
+              </select>
+            </div>
+            <div class="form-field" id="scheduler-quantum-field" hidden>
+              <label for="scheduler-quantum">Quantum</label>
+              <input id="scheduler-quantum" type="number" min="1" step="1" value="2" required disabled>
+            </div>
+          </div>
+          <p class="scheduler-note" id="scheduler-algorithm-hint"></p>
+          <div class="scheduler-actions">
+            <button class="btn-primary" type="submit">Simular</button>
+          </div>
+          <p class="scheduler-error" id="scheduler-error" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="scheduler-panel" aria-labelledby="scheduler-result-heading">
+        <div class="panel-card-header"><h2 id="scheduler-result-heading" tabindex="-1">Resultados</h2></div>
+        <p class="scheduler-note" id="scheduler-status" role="status"></p>
+        <div id="scheduler-result" hidden>
+          <h3>Diagrama de Gantt</h3>
+          <p class="scheduler-note" id="scheduler-timeline-note">Los tiempos indican inicio y fin. Los bloques cortos tienen un ancho mínimo para mostrar sus etiquetas.</p>
+          <div class="scheduler-table-wrap" tabindex="0" role="region" aria-label="Línea de tiempo de la CPU" aria-describedby="scheduler-timeline-note">
+            <ol class="scheduler-timeline" id="scheduler-timeline" role="list"></ol>
+          </div>
+          <h3>Métricas por proceso</h3>
+          <div class="scheduler-table-wrap" tabindex="0" role="region" aria-label="Tabla de métricas de procesos">
+            <table class="accessible-table">
+              <thead><tr>
+                <th scope="col">Proceso</th><th scope="col">Llegada</th><th scope="col">Ráfaga</th>
+                <th scope="col">Fin</th><th scope="col">Retorno</th><th scope="col">Tiempo perdido</th>
+                <th scope="col">Espera</th><th scope="col">Penalidad</th><th scope="col">Respuesta</th>
+              </tr></thead>
+              <tbody id="scheduler-metrics"></tbody>
+              <tfoot id="scheduler-averages"></tfoot>
+            </table>
+          </div>
+          <details class="scheduler-note">
+            <summary>Cómo se calculan las métricas</summary>
+            <p>Retorno = fin − llegada. Espera y tiempo perdido = retorno − ráfaga, ya que el modelo tiene una sola CPU y no incluye E/S ni costo de cambio de contexto. Penalidad = retorno ÷ ráfaga. Respuesta = primer inicio − llegada.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="src/ui/cpu-scheduler.js"></script>
+</body>
+</html>

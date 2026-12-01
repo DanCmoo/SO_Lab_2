@@ -64,31 +64,45 @@ El mapa paginado muestra hasta 256 marcos por vista y las tablas hasta 64 filas.
 
 **Deshacer** restaura la instancia y sus tablas/marcos en una sola operación. Cambiar de modo o aplicar una configuración durante la ejecución requiere confirmar reinicio; cancelar conserva la sesión. La persistencia usa esquema 3 y migra versiones 1 y 2 con la misma clave de almacenamiento. Una sesión incompatible se conserva hasta que elijas empezar de nuevo.
 
-Simplificaciones: carga completa, tabla de páginas de un nivel, tamaños fijos y una referencia de un byte por traducción. Las tablas son metadatos sin bytes físicos adicionales. Se excluyen TLB, demanda, reemplazo, memoria compartida, CPU y disco. No se genera informe final ni sustentación.
+La simulación de memoria usa carga completa, tabla de páginas de un nivel, tamaños fijos y una referencia de un byte por traducción. Las tablas son metadatos sin bytes físicos adicionales. El modelo de memoria excluye TLB, demanda, reemplazo y memoria compartida.
+
+## Planificación de CPU
+
+Abre **Planificación de CPU** desde la cabecera o visita [la vista de planificación](http://localhost:8000/planificacion.html) con el servidor activo. Edita el nombre, la llegada y la ráfaga de cada proceso. Elige FCFS, SJF, SRTF o Round Robin. Si seleccionas Round Robin, ajusta el quantum y pulsa **Simular**.
+
+El diagrama de Gantt muestra cada turno y los intervalos de CPU ociosa. La tabla calcula retorno, tiempo perdido, espera, penalidad y respuesta por proceso, además de sus promedios. El modelo usa una CPU y una sola ráfaga por proceso, sin E/S ni costo por cambio de contexto.
+
+El caso incorporado de A, B y C se describe paso a paso en el [informe final y guía de sustentación](specs/informe-planificacion.md).
+
+Consulta los [casos de uso y pruebas](specs/casos-planificacion.md) para reproducir los flujos en el navegador y verificar los casos límite del motor.
 
 ## Cómo está organizado el proyecto
 
 ```text
 SO_Lab_2/
 ├── index.html                  # Página principal y estructura de la interfaz
+├── planificacion.html          # Carga de procesos, Gantt y métricas de CPU
 ├── package.json                # Metadatos y comando de pruebas de Node.js
 ├── README.md                   # Documentación del proyecto
 ├── specs/
 │   ├── functional-spec.md      # Requisitos y comportamiento funcional
-│   └── technical-spec.md       # Arquitectura y especificación técnica
+│   ├── technical-spec.md       # Arquitectura y especificación técnica
+│   ├── informe-planificacion.md # Teoría, caso resuelto y sustentación
+│   └── casos-planificacion.md   # Flujos de uso y casos límite de CPU
 ├── src/
 │   ├── app.js                  # Inicializa el estado, la interfaz y los eventos
 │   ├── data/
 │   │   └── default-programs.js # Definición de programas predeterminados
 │   ├── domain/                 # Modelos, constantes, direcciones, métricas y reglas
-│   ├── engine/                 # Asignadores, modos de memoria y compactación
+│   ├── engine/                 # Asignación de memoria y planificación de CPU
 │   ├── state/                  # Estado de la simulación, comandos y persistencia
 │   └── ui/                     # Renderizado, formularios, eventos, diálogos y accesibilidad
 ├── styles/
 │   ├── tokens.css              # Colores, tipografía, radios y espaciado
 │   ├── base.css                # Estilos base y controles
 │   ├── layout.css              # Distribución de paneles
-│   └── components.css          # Componentes de la interfaz y mapa de memoria
+│   ├── components.css          # Componentes de la interfaz y mapa de memoria
+│   └── scheduler.css           # Controles y resultados de planificación
 └── tests/                      # Pruebas automatizadas del dominio y del motor
 ```
 
