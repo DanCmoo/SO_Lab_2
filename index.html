@@ -3,23 +3,187 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulador de memoria multiprogramada</title>
-  <meta name="description" content="Simulador determinista de gestión de memoria física de 24 bits en JavaScript puro">
+  <title>Simulador de sistemas operativos</title>
+  <meta name="description" content="Simulador de gestión de memoria y planificación de CPU">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/layout.css">
   <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/scheduler.css">
 </head>
 <body>
-  <!-- Global App Header -->
-  <header class="app-header">
+  <header class="app-header app-navigation">
+    <div class="header-brand"><h1>Simulador de sistemas operativos</h1></div>
+    <div class="app-tabs" role="tablist" aria-label="Módulos del simulador">
+      <button type="button" id="tab-cpu" role="tab" aria-selected="true" aria-controls="panel-cpu">Planificación de CPU</button>
+      <button type="button" id="tab-memoria" role="tab" aria-selected="false" aria-controls="panel-memoria" tabindex="-1">Gestión de memoria</button>
+    </div>
+  </header>
+
+  <main class="app-modules">
+    <section class="scheduler-view" id="panel-cpu" role="tabpanel" aria-labelledby="tab-cpu">
+      <div class="scheduler-grid">
+        <section class="scheduler-panel scheduler-settings" aria-labelledby="scheduler-input-heading">
+          <h2 id="scheduler-input-heading">Carga de trabajo</h2>
+          <p class="scheduler-note" id="scheduler-input-hint">Escribe una ráfaga de CPU (1,5) o una secuencia CPU / E/S / CPU (2,5/4/3). Usa hasta tres decimales.</p>
+          <form id="scheduler-form" aria-describedby="scheduler-input-hint">
+            <fieldset id="scheduler-config" class="scheduler-fields">
+              <div class="scheduler-table-wrap scheduler-input-table">
+                <table class="accessible-table">
+                  <thead><tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Proceso</th>
+                    <th scope="col">Llegada</th>
+                    <th scope="col">CPU / E/S</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
+                  </tr></thead>
+                  <tbody id="scheduler-processes"></tbody>
+                </table>
+              </div>
+              <div class="scheduler-actions">
+                <button type="button" id="scheduler-add">+ Agregar proceso inicial</button>
+                <button type="button" id="scheduler-example">Restaurar ejemplo</button>
+              </div>
+              <div class="scheduler-controls">
+                <div class="form-field">
+                  <label for="scheduler-algorithm">Algoritmo</label>
+                  <select id="scheduler-algorithm" aria-describedby="scheduler-algorithm-hint">
+                    <option value="FCFS">FCFS – Orden de llegada</option>
+                    <option value="SJF">SJF – Ráfaga más corta</option>
+                    <option value="SRTF">SRTF – Tiempo restante más corto</option>
+                    <option value="RR">RR – Turnos por quantum</option>
+                  </select>
+                </div>
+                <div class="form-field" id="scheduler-quantum-field" hidden>
+                  <label for="scheduler-quantum">Quantum</label>
+                  <input id="scheduler-quantum" type="number" min="0.001" step="0.001" value="2" required disabled>
+                </div>
+                <div class="form-field">
+                  <label for="scheduler-context">Costo de cambio de contexto</label>
+                  <input id="scheduler-context" type="number" min="0" step="0.001" value="0" required>
+                </div>
+              </div>
+              <p class="scheduler-note" id="scheduler-algorithm-hint"></p>
+              <div class="scheduler-actions">
+                <button class="btn-primary" type="submit">Simular</button>
+                <button type="submit" id="scheduler-manual">Iniciar en pausa</button>
+              </div>
+            </fieldset>
+          </form>
+          <form id="scheduler-live-form" class="scheduler-fields" hidden>
+            <h3>Agregar durante la ejecución</h3>
+            <p class="scheduler-note" id="scheduler-live-hint">La llegada se toma del reloj actual. Escribe una ráfaga (1,5) o una secuencia CPU / E/S / CPU (2,5/4/3).</p>
+            <div class="scheduler-controls">
+              <div class="form-field">
+                <label for="scheduler-live-name">Nombre (opcional)</label>
+                <input id="scheduler-live-name" type="text" maxlength="32" placeholder="P4">
+              </div>
+              <div class="form-field">
+                <label for="scheduler-live-bursts">CPU / E/S del nuevo proceso</label>
+                <input id="scheduler-live-bursts" type="text" value="1" required aria-describedby="scheduler-input-hint scheduler-live-hint">
+              </div>
+              <button type="submit">Agregar ahora</button>
+            </div>
+          </form>
+          <p class="scheduler-error" id="scheduler-error" role="alert"></p>
+        </section>
+
+        <section class="scheduler-stage" aria-labelledby="scheduler-result-heading">
+          <header class="scheduler-stage-header">
+            <div>
+              <h2 id="scheduler-result-heading" tabindex="-1">Planificación de CPU</h2>
+              <p id="scheduler-status" class="scheduler-note" role="status"></p>
+            </div>
+            <div class="scheduler-clock"><span>Reloj simulado</span> <strong id="scheduler-clock">t = 0</strong></div>
+          </header>
+          <div id="scheduler-result">
+            <div class="scheduler-controls scheduler-playback">
+              <button type="button" class="btn-primary" id="scheduler-play">Reanudar</button>
+              <button type="button" id="scheduler-step" title="Avanza hasta el siguiente evento o una unidad como máximo">Avanzar un paso</button>
+              <button type="button" id="scheduler-finish">Cerrar y ver resultados</button>
+              <button type="button" id="scheduler-edit">Volver a configuración</button>
+              <div class="form-field">
+                <label for="scheduler-speed">Velocidad</label>
+                <select id="scheduler-speed">
+                  <option value="0.5">0,5×</option>
+                  <option value="1" selected>1× (1 s por unidad)</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                </select>
+              </div>
+            </div>
+            <section class="scheduler-visual-card" aria-labelledby="scheduler-timeline-heading">
+              <h3 id="scheduler-timeline-heading">Diagrama de Gantt</h3>
+              <p class="scheduler-note" id="scheduler-timeline-note">Lee el inicio y el fin de cada turno en sus etiquetas.</p>
+              <div class="scheduler-table-wrap scheduler-timeline-wrap" tabindex="0" role="region" aria-label="Línea de tiempo de la CPU" aria-describedby="scheduler-timeline-note">
+                <p class="scheduler-track-empty" id="scheduler-timeline-empty">Los turnos aparecerán a medida que avance el reloj.</p>
+                <ol class="scheduler-timeline" id="scheduler-timeline" role="list"></ol>
+              </div>
+            </section>
+            <section class="scheduler-visual-card scheduler-board" aria-labelledby="scheduler-board-heading">
+              <div class="scheduler-board-heading">
+                <h3 id="scheduler-board-heading">Estado de los procesos</h3>
+              </div>
+              <div class="scheduler-board-lanes" tabindex="0" role="region" aria-label="Estados de los procesos, desplazamiento horizontal">
+                <section class="scheduler-lane scheduler-lane-cpu" aria-labelledby="scheduler-cpu-heading">
+                  <h4 id="scheduler-cpu-heading">CPU</h4>
+                  <div id="scheduler-cpu"></div>
+                </section>
+                <section class="scheduler-lane scheduler-lane-ready" aria-labelledby="scheduler-ready-heading">
+                  <div class="scheduler-lane-heading">
+                    <h4 id="scheduler-ready-heading">Cola de listos</h4>
+                    <span id="scheduler-ready-count" class="scheduler-lane-count" aria-hidden="true"></span>
+                  </div>
+                  <ol class="scheduler-lane-list scheduler-ready-list" id="scheduler-ready" role="list" aria-labelledby="scheduler-ready-heading"></ol>
+                  <p class="scheduler-empty" id="scheduler-ready-empty">Nadie espera CPU</p>
+                </section>
+                <section class="scheduler-lane scheduler-lane-blocked" aria-labelledby="scheduler-blocked-heading">
+                  <h4 id="scheduler-blocked-heading">Bloqueados por E/S</h4>
+                  <ul class="scheduler-lane-list" id="scheduler-blocked" role="list" aria-labelledby="scheduler-blocked-heading"></ul>
+                  <p class="scheduler-empty" id="scheduler-blocked-empty">Sin procesos bloqueados</p>
+                </section>
+                <section class="scheduler-lane scheduler-lane-pending" aria-labelledby="scheduler-future-heading">
+                  <h4 id="scheduler-future-heading">Por llegar</h4>
+                  <ul class="scheduler-lane-list" id="scheduler-future" role="list" aria-labelledby="scheduler-future-heading"></ul>
+                  <p class="scheduler-empty" id="scheduler-future-empty">Sin llegadas pendientes</p>
+                </section>
+                <section class="scheduler-lane scheduler-lane-done" aria-labelledby="scheduler-completed-heading">
+                  <h4 id="scheduler-completed-heading">Finalizados</h4>
+                  <ul class="scheduler-lane-list" id="scheduler-completed" role="list" aria-labelledby="scheduler-completed-heading"></ul>
+                  <p class="scheduler-empty" id="scheduler-completed-empty">Ningún proceso ha terminado</p>
+                </section>
+              </div>
+            </section>
+            <section class="scheduler-visual-card scheduler-metrics-panel" id="scheduler-metrics-panel" aria-labelledby="scheduler-metrics-heading" hidden>
+              <h3 id="scheduler-metrics-heading">Métricas por proceso</h3>
+              <div class="scheduler-table-wrap" tabindex="0" role="region" aria-label="Tabla de métricas de procesos">
+                <table class="accessible-table">
+                  <thead><tr>
+                    <th scope="col">Proceso</th><th scope="col">Llegada</th><th scope="col">CPU total</th>
+                    <th scope="col">Fin</th><th scope="col">Retorno</th><th scope="col">Tiempo perdido</th>
+                    <th scope="col">Espera</th><th scope="col">Penalidad</th><th scope="col">Respuesta</th><th scope="col">Bloqueo E/S</th>
+                  </tr></thead>
+                  <tbody id="scheduler-metrics"></tbody>
+                  <tfoot id="scheduler-averages"></tfoot>
+                </table>
+              </div>
+              <details class="scheduler-note">
+                <summary>Cómo se calculan las métricas</summary>
+                <p>Retorno = fin − llegada. Tiempo perdido = retorno − CPU total. Espera = tiempo acumulado en listos, incluso durante un cambio de contexto. Penalidad = retorno ÷ CPU total. Respuesta = primer inicio − llegada. El bloqueo mide el tiempo de E/S. Los promedios finales se muestran al terminar.</p>
+              </details>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="memory-view" id="panel-memoria" role="tabpanel" aria-labelledby="tab-memoria" hidden>
+  <div class="app-header">
     <div class="header-brand">
-      <h1>Simulador de memoria</h1>
       <span class="badge badge-ready font-mono">16 MiB (24-bit)</span>
     </div>
 
     <div class="header-controls">
-      <a class="app-view-link" href="planificacion.html">Planificación de CPU →</a>
       <div class="control-group">
         <label for="select-mode">Modo:</label>
         <select id="select-mode">
@@ -48,10 +212,9 @@
         <button id="btn-undo" type="button">Deshacer</button>
       </div>
     </div>
-  </header>
+  </div>
 
-  <!-- Main 3-Column Simulator Workspace -->
-  <main class="simulator-workspace">
+  <div class="simulator-workspace">
     <!-- Left Column: Configuration & Queue -->
     <div class="panel-col panel-col-left">
       <!-- Configuration Card -->
@@ -261,6 +424,8 @@
       </section>
 
     </div>
+  </div>
+    </section>
   </main>
 
   <!-- Accessible Dialogs -->
@@ -348,6 +513,6 @@
   <div id="live-announcer" class="sr-only" aria-live="polite"></div>
 
   <!-- Main JavaScript Bootstrap -->
-  <script type="module" src="src/app.js"></script>
+  <script type="module" src="src/ui/module-tabs.js"></script>
 </body>
 </html>

@@ -16,26 +16,28 @@ Comparar cómo FCFS, SJF, SRTF y Round Robin distribuyen el tiempo de CPU entre 
 
 ## Modelo de simulación
 
-El simulador funciona en el navegador con JavaScript. La práctica representa una CPU y una ráfaga por proceso. Cada entrada incluye un identificador, un instante de llegada entero no negativo y una duración de ráfaga entera positiva. Round Robin también recibe un quantum entero positivo. Todas las duraciones se expresan en la misma unidad de tiempo.
+El navegador representa una CPU. Cada proceso tiene una llegada no negativa y una secuencia de duraciones positivas que empieza y termina en CPU. Por ejemplo, `2/4/3` indica 2 unidades de CPU, 4 de bloqueo por E/S y 3 más de CPU. Los bloqueos pueden transcurrir en paralelo. La duración declarada es todo el tiempo hasta el desbloqueo. La asignación de memoria se estudia de forma independiente.
 
-Un proceso entra a la cola de listos al llegar. Si la cola queda vacía, la CPU permanece ociosa hasta la siguiente llegada. El modelo considera que los procesos están disponibles para ejecutarse desde su llegada y que los cambios de contexto tienen costo cero. La planificación de CPU se estudia como un ejercicio independiente de la asignación de memoria.
+Un proceso entra a la cola de listos al llegar o desbloquearse. Si la cola queda vacía, la CPU permanece ociosa hasta el siguiente evento. Un cambio directo entre procesos distintos consume un costo configurable (0 por defecto). Se admiten llegadas y desbloqueos durante ese intervalo y se elige al siguiente proceso al final. El primer arranque, la transición desde o hacia ociosidad y la renovación del quantum del mismo proceso tienen costo cero. El intervalo de contexto no consume ráfaga ni quantum.
+
+A velocidad normal el reloj avanza una unidad simulada por segundo. Pausar, avanzar manualmente o cambiar la velocidad no modifica los tiempos calculados. La corrida comienza con la carga editable de la tabla inicial. Cada alta queda registrada en el instante actual. Los tiempos admiten hasta tres decimales y se calculan internamente en milésimas enteras. Si no quedan procesos, la CPU permanece disponible para recibir otros hasta que se cierre la corrida. Al volver a configuración se conserva la carga, incluidas las llegadas registradas en vivo.
 
 ## Algoritmos
 
 | Algoritmo | Regla de selección | Cuándo puede cambiar el turno |
 | --- | --- | --- |
-| FCFS (*First Come, First Served*) | El proceso listo con la llegada más antigua. | Al terminar el proceso en ejecución. |
-| SJF (*Shortest Job First*) | El proceso listo con la ráfaga más corta. | Al terminar el proceso en ejecución. |
-| SRTF (*Shortest Remaining Time First*) | El proceso con el menor tiempo restante, considerando también al que se está ejecutando. | Al terminar un proceso o al llegar otro con una ráfaga estrictamente menor que el tiempo restante del actual. |
-| RR (*Round Robin*) | El primer proceso de una cola FIFO. | Al terminar o agotarse el quantum. Si le queda trabajo, el proceso vuelve al final de la cola. |
+| FCFS (*First Come, First Served*) | El primero en la cola de listos, por llegada o desbloqueo. | Al terminar la ráfaga en ejecución. |
+| SJF (*Shortest Job First*) | El proceso listo con la ráfaga más corta. | Al terminar la ráfaga en ejecución. |
+| SRTF (*Shortest Remaining Time First*) | El proceso con el menor tiempo restante, considerando también al que se está ejecutando. | Al terminar la ráfaga o quedar listo otro proceso con una ráfaga estrictamente menor que el tiempo restante del actual. |
+| RR (*Round Robin*) | El primer proceso de una cola FIFO. | Al terminar la ráfaga o agotarse el quantum. Si le queda trabajo, el proceso vuelve al final de la cola. |
 
-Para desempatar procesos listos con la misma duración o tiempo restante, se usa primero la llegada y después el orden de captura. SRTF conserva el proceso en ejecución si su tiempo restante empata con el de otro. En RR se agregan las llegadas ocurridas hasta el fin del turno, inclusive, antes de reencolar el proceso cuyo quantum se agotó.
+Para desempatar procesos listos con la misma duración o tiempo restante, se usa primero la llegada y después el orden de captura. SRTF conserva el proceso en ejecución si su tiempo restante empata con el de otro. Las llegadas y desbloqueos en un mismo instante se ordenan por alta. En RR entran antes de reencolar el proceso cuyo quantum se agotó en ese instante.
 
 FCFS respeta el orden de llegada, aunque una ráfaga larga puede retrasar a varias cortas. SJF y SRTF favorecen las ráfagas cortas y requieren conocer o estimar la duración del trabajo. RR reparte oportunidades de usar la CPU entre los procesos listos. Un quantum menor suele dar un primer turno más pronto, a cambio de más cambios de turno. Con un quantum igual o mayor que la ráfaga más larga, RR reproduce el orden de FCFS bajo estas reglas. [Operating Systems: Three Easy Pieces, capítulo 7](https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf)
 
 ## Métricas por proceso
 
-Se usan `L` para la llegada, `B` para la ráfaga, `I` para el primer inicio y `F` para la finalización. Los instantes de inicio y fin se obtienen del diagrama de ejecución.
+Se usan `L` para la llegada, `B` para la suma de ráfagas de CPU, `I` para el primer inicio y `F` para la finalización. Los instantes de inicio y fin se obtienen del diagrama de ejecución.
 
 | Métrica | Fórmula | Interpretación |
 | --- | --- | --- |
@@ -45,7 +47,7 @@ Se usan `L` para la llegada, `B` para la ráfaga, `I` para el primer inicio y `F
 | Penalidad | `(F − L) / B` | Cuántas veces la duración de la ráfaga representa el retorno. Es una razón sin unidades. |
 | Tiempo de respuesta | `I − L` | Tiempo transcurrido hasta el primer turno de CPU. |
 
-La expresión «tiempo perdido» se interpreta aquí como retorno menos tiempo efectivo de ejecución. Como el modelo no incluye bloqueos por entrada o salida, el proceso permanece listo siempre que está presente y no está ejecutándose. Por eso tiempo perdido y espera tienen el mismo valor. En SRTF y RR, la espera puede superar a la respuesta debido a las pausas posteriores al primer turno. El promedio de cada métrica se obtiene sumando los valores de los procesos y dividiendo por su número. [Operating Systems: Three Easy Pieces, capítulo 7](https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf)
+El tiempo perdido se interpreta como retorno menos CPU efectiva. Por tanto, es igual a la espera en listos más el tiempo de bloqueo por E/S. Durante un cambio de contexto los procesos en listos acumulan espera y los bloqueados siguen esperando la E/S. La penalidad divide el retorno entre la suma de las duraciones de CPU. Los promedios se calculan con todos los procesos cuando termina la corrida.
 
 ## Caso de verificación manual
 
@@ -55,7 +57,7 @@ La expresión «tiempo perdido» se interpreta aquí como retorno menos tiempo e
 | B | 1 | 3 |
 | C | 2 | 1 |
 
-Cada intervalo `[inicio, fin)` incluye el instante inicial y excluye el final.
+Este caso usa costo de contexto cero y una sola ráfaga por proceso. Cada intervalo `[inicio, fin)` incluye el instante inicial y excluye el final.
 
 | Algoritmo | Secuencia esperada | Retorno medio | Espera media | Respuesta media |
 | --- | --- | ---: | ---: | ---: |
@@ -78,11 +80,11 @@ SRTF da el menor retorno medio en este caso. Aun así, el retorno de A pasa de 5
 
 ## Guía de sustentación
 
-1. Desde la raíz del proyecto, inicia `python -m http.server 8000` y abre la [vista de planificación de CPU](http://localhost:8000/planificacion.html).
-2. Captura A, B y C con los valores de la tabla. Usa FCFS como referencia y muestra en qué orden terminan.
-3. Ejecuta SJF y SRTF. En SJF, A mantiene la CPU hasta terminar. En SRTF, B toma el turno en 1 y C en 2. Señala en el diagrama el efecto de la expropiación.
+1. Desde la raíz del proyecto, inicia `python -m http.server 8000` y abre la [vista de planificación de CPU](http://localhost:8000/#cpu).
+2. Selecciona FCFS con el ejemplo inicial de A, B y C. Pulsa **Iniciar en pausa** y avanza por unidades o completa la corrida para mostrar en qué orden terminan.
+3. Vuelve a configuración y ejecuta la misma carga con SJF y SRTF. En SJF, A mantiene la CPU hasta terminar. En SRTF, B toma el turno en 1 y C en 2. Señala en el diagrama el efecto de la expropiación.
 4. Ejecuta RR con quantum 2. Explica el orden de la cola en el instante 2 y calcula a mano las métricas de B. Cambia el quantum a 5 para comprobar la coincidencia con FCFS.
-5. Agrega un caso con un solo proceso que llega en 3 y consume 2 unidades. Verifica que la CPU esté ociosa entre 0 y 3 y que las métricas sean retorno 2, tiempo perdido 0, espera 0, penalidad 1 y respuesta 0.
+5. Quita los procesos de la tabla inicial, inicia en pausa, avanza hasta 3 y agrega un proceso que consume 2 unidades. Verifica que la CPU esté ociosa entre 0 y 3 y que las métricas sean retorno 2, tiempo perdido 0, espera 0, penalidad 1 y respuesta 0.
 6. Cierra explicando cómo el criterio de turno afecta tanto las métricas medias como a cada proceso individual.
 
 ## Conclusión

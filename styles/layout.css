@@ -11,6 +11,37 @@
   z-index: 2;
 }
 
+.app-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex-shrink: 0;
+}
+
+.app-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-tabs button {
+  padding: 6px 10px;
+}
+
+.app-tabs [aria-selected="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-surface-strong);
+}
+
+.app-modules,
+.memory-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
 .header-brand {
   display: flex;
   align-items: center;

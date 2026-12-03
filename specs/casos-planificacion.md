@@ -1,23 +1,22 @@
 # Casos de uso y pruebas de planificación de CPU
 
-La simulación usa una CPU, una ráfaga por proceso y unidades de tiempo enteras. No simula E/S ni costo de cambio de contexto. Los intervalos son `[inicio, fin)`. Consulta las fórmulas y el ejemplo resuelto en el [informe de planificación](informe-planificacion.md).
+La simulación usa una CPU, tiempos con hasta tres decimales, secuencias opcionales de CPU y E/S y un costo de contexto configurable. Los intervalos son `[inicio, fin)`. Consulta las fórmulas y el ejemplo resuelto en el [informe de planificación](informe-planificacion.md).
 
 ## Cómo repetir las pruebas
 
 - Motor de planificación: `node --test tests/cpu-scheduler.test.js`.
 - Suite completa, incluida la gestión de memoria: `npm test`.
-- Navegador: ejecuta `python -m http.server 8000` desde la raíz y abre [Planificación de CPU](http://localhost:8000/planificacion.html).
+- Navegador: ejecuta `python -m http.server 8000` desde la raíz y abre [Planificación de CPU](http://localhost:8000/#cpu).
 
 ## Flujos en el navegador
 
 | Caso | Pasos | Resultado esperado |
 | --- | --- | --- |
-| UI-01 · Simular el ejemplo | Abre la vista. Cambia a RR, deja quantum 2 y pulsa **Simular**. | Al abrir se muestra FCFS. Tras el cambio se oculta el resultado anterior y aparece Quantum. Al simular RR se muestran seis turnos y finalización en 9. La fila de B indica retorno 7, tiempo perdido 4, espera 4, penalidad 2,33 y respuesta 1. |
-| UI-02 · Agregar y quitar | Agrega un proceso, edita sus datos y quítalo. | El cursor pasa al nombre de la fila nueva. Al quitarla, se retira solo esa fila y los resultados quedan pendientes de recalcular. |
-| UI-03 · Nombres repetidos | Restaura el ejemplo y renombra B a A. Simula FCFS. | El formulario, el Gantt y la tabla permiten asociar cada turno con P1 o P2 aunque ambos se llamen A. |
-| UI-04 · Restaurar una carga editada | Modifica una fila y simula. Pulsa **Restaurar ejemplo**, cancela y repite aceptando. | Cancelar conserva la carga y los resultados. Aceptar restaura A, B y C con FCFS y quantum inicial 2. |
-| UI-05 · Carga larga en escritorio | Con una ventana de al menos 1151 px de ancho, agrega filas hasta superar la altura visible. | Puedes desplazarte hasta **Simular**, ejecutar y acceder a las últimas filas de resultados. |
-| UI-06 · Validación del formulario | Escribe una ráfaga de 0 y pulsa **Simular**. Luego corrígela, selecciona RR e intenta usar quantum 0. | El navegador impide ambos envíos e indica el campo inválido. Tras corregirlo se puede simular. |
+| UI-01 | Selecciona RR, quantum 2. Con el ejemplo inicial, pulsa **Iniciar en pausa** y luego **Cerrar y ver resultados**. | Se muestran seis turnos. B tiene retorno 7, tiempo perdido 4, espera 4, penalidad 2,33 y respuesta 1. |
+| UI-02 | Con el ejemplo inicial, pulsa **Iniciar en pausa**, avanza hasta t = 2 y agrega D con CPU `2`. | D se registra con llegada 2. Tras terminar puede entrar otro proceso. **Cerrar y ver resultados** cierra las altas. |
+| UI-03 | En FCFS con contexto 1, configura A con `2/4/3` en 0 y B con CPU `4` en 1. Quita C e inicia en pausa. | A se bloquea en 2 hasta 6. La CPU cambia de contexto de 2 a 3 y B se ejecuta de 3 a 7. A termina en 11 con espera 2 y tiempo perdido 6. |
+| UI-04 | Simula, pausa, cambia la velocidad y reanuda. Agrega un proceso en vivo, cierra la corrida y vuelve a configuración para simular con las mismas filas. | Se reproducen las llegadas automáticas. Al cambiar al módulo de memoria, la reproducción se pausa. |
+| UI-05 | Intenta agregar la secuencia `2/4` durante una corrida o iniciar con quantum 0 en RR. | Se rechaza la entrada y puedes corregirla. |
 
 ## Casos automatizados del motor
 
@@ -35,10 +34,7 @@ Los pares de entrada se expresan como `llegada/ráfaga`.
 | Un solo proceso en RR | A 3/5 y quantum 2. | Se conserva la ociosidad inicial y se registran turnos de 2, 2 y 1 unidades. Espera y respuesta son 0. |
 | Repetibilidad | Ejecuta SRTF, RR y SRTF sobre la misma entrada congelada. | La entrada se conserva y ambas ejecuciones de SRTF producen el mismo resultado. |
 | Datos inválidos | Carga vacía, algoritmo desconocido, identificador vacío o repetido, nombre vacío, llegada inválida, ráfaga inválida o quantum inválido. | El motor rechaza cada entrada con un mensaje específico. |
-| Límite numérico | Llegada en el entero seguro máximo menos uno. Prueba ráfagas 1 y 2. | Se acepta una finalización en el máximo entero seguro y se rechaza la que lo supera. |
+| Límite numérico | Llegada una unidad antes del límite de tiempo. Prueba ráfagas 1 y 2. | Se acepta una finalización en el límite de tiempo y se rechaza la que lo supera. |
 | Límite de turnos | RR con quantum 1 y una ráfaga de 5000 o 5001. | Se aceptan 5000 turnos. Superar ese límite indica que se debe aumentar el quantum o reducir la ráfaga. |
 
-## Resultados de esta verificación
-
-- La suite completa pasó con 113 pruebas y 0 fallos. Incluye 22 pruebas nuevas del motor de CPU.
-- Los seis flujos de la tabla se verificaron en el navegador local. Para UI-05 se usó una ventana de 1280 × 650 px y una carga de 25 procesos. Se pudo ejecutar la simulación y alcanzar la última fila de métricas.
+Los casos nuevos del motor cubren bloqueos, despertares con expropiación, llegadas durante un cambio de contexto, altas en vivo, renovación del quantum sin cambio y equivalencia entre avanzar por unidad e ir directo al resultado final.

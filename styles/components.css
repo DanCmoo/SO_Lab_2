@@ -500,7 +500,6 @@ select option { color: var(--color-text); background: var(--color-surface); }
 .inspector-details .text-muted, .text-muted { color: var(--color-muted); }
 
 @media (min-width: 1151px) {
-  .simulator-workspace { height: calc(100vh - 49px); }
   .panel-col { overflow-y: auto; }
   .panel-col-center { overflow: hidden; }
   .panel-col-center .memory-map-container { height: 100%; }

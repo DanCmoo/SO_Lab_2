@@ -30,9 +30,9 @@ En Windows, si el comando `python` no está disponible, prueba:
 py -m http.server 8000
 ```
 
-Abre [http://localhost:8000](http://localhost:8000) en el navegador. Para detener el servidor, vuelve a la terminal y presiona `Ctrl+C`.
+Abre [http://localhost:8000](http://localhost:8000) en el navegador. La aplicación abre en **Planificación de CPU**. Usa la pestaña **Gestión de memoria** para acceder al otro simulador. Para detener el servidor, vuelve a la terminal y presiona `Ctrl+C`.
 
-La aplicación guarda el estado de la simulación en el almacenamiento local del navegador. Si al abrirla ofrece reanudar una sesión anterior, elige **Empezar de nuevo** para comenzar desde el estado inicial.
+El módulo de memoria guarda el estado de la simulación en el almacenamiento local del navegador. Si al abrirla ofrece reanudar una sesión anterior, elige **Empezar de nuevo** para comenzar desde el estado inicial.
 
 ## Funcionalidades principales
 
@@ -68,9 +68,11 @@ La simulación de memoria usa carga completa, tabla de páginas de un nivel, tam
 
 ## Planificación de CPU
 
-Abre **Planificación de CPU** desde la cabecera o visita [la vista de planificación](http://localhost:8000/planificacion.html) con el servidor activo. Edita el nombre, la llegada y la ráfaga de cada proceso. Elige FCFS, SJF, SRTF o Round Robin. Si seleccionas Round Robin, ajusta el quantum y pulsa **Simular**.
+Abre [Planificación de CPU](http://localhost:8000/#cpu). La tabla inicial incluye A, B y C y se puede editar antes de simular. Elige un algoritmo y, para Round Robin, ajusta el quantum. El costo de cambio de contexto vale 0 por defecto.
 
-El diagrama de Gantt muestra cada turno y los intervalos de CPU ociosa. La tabla calcula retorno, tiempo perdido, espera, penalidad y respuesta por proceso, además de sus promedios. El modelo usa una CPU y una sola ráfaga por proceso, sin E/S ni costo por cambio de contexto.
+**Simular** inicia con la carga de la tabla y avanza una unidad simulada por segundo a velocidad normal. **Avanzar un paso** se detiene en el siguiente evento o avanza como máximo una unidad. **Iniciar en pausa** deja el reloj en cero. Durante la ejecución, **Agregar ahora** registra la llegada con el reloj actual y acepta una ráfaga de CPU (`1,5`) o una secuencia CPU/E/S/CPU (`2,5/4/3`). Las entradas temporales admiten hasta tres decimales. La corrida sigue desde el mismo instante y conserva el Gantt. La CPU puede quedar ociosa y recibir más procesos. **Cerrar y ver resultados** cierra las altas y completa el trabajo pendiente.
+
+El Gantt distingue CPU ociosa y cambios de contexto. Debajo de las métricas, una franja horizontal muestra la CPU, la cola de listos, los bloqueados por E/S, las llegadas pendientes y los finalizados. **Volver a configuración** conserva las filas, incluidas las llegadas registradas en vivo, para repetir la carga con otro algoritmo.
 
 El caso incorporado de A, B y C se describe paso a paso en el [informe final y guía de sustentación](specs/informe-planificacion.md).
 
@@ -80,8 +82,8 @@ Consulta los [casos de uso y pruebas](specs/casos-planificacion.md) para reprodu
 
 ```text
 SO_Lab_2/
-├── index.html                  # Página principal y estructura de la interfaz
-├── planificacion.html          # Carga de procesos, Gantt y métricas de CPU
+├── index.html                  # Página principal con las pestañas de CPU y memoria
+├── planificacion.html          # Enlace anterior que redirige a la pestaña de CPU
 ├── package.json                # Metadatos y comando de pruebas de Node.js
 ├── README.md                   # Documentación del proyecto
 ├── specs/

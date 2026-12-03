@@ -12,7 +12,7 @@ import { elements } from './ui/elements.js';
 /**
  * Inicializa y ejecuta la aplicación del simulador de memoria multiprogramada.
  */
-function init() {
+export function initMemory() {
   const savedState = loadFromStorage();
 
   if (savedState || getStorageError()) {
@@ -58,11 +58,4 @@ function bootstrapApp(initialState) {
 
   // Renderizado inicial.
   renderApp(store.getState(), store);
-}
-
-// Start application when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init);
-} else {
-  init();
 }
